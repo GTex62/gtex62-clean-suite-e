@@ -24,6 +24,7 @@ wallpapers_dir    = "../gtex62-shared-assets/wallpapers"
 default_palette = "default"
 palette_catalog = "theme/clean-palettes.lua"
 palette_format  = "role3"
+palette_catalog_syntax = "assigned-keys"
 
 [instances]
 # chassis  = grouped transparent window (multiple panels drawn by one Conky process)
