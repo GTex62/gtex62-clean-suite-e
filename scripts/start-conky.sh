@@ -38,6 +38,22 @@ if [[ ! -f "$RUNTIME_ROOT/suites/clean-e.toml" ]]; then
   "$SUITE_DIR/scripts/bootstrap-runtime.sh"
 fi
 
+# -- Palette handoff from the launcher -------------------------------------
+# Maps GTEX62_CONKY_PALETTE_OVERRIDE onto this suite's own GTEX62_PALETTE. This
+# suite never prompts, and it has no wallpaper step, so
+# GTEX62_CONKY_WALLPAPER_OVERRIDE is ignored.
+if [[ -n "${GTEX62_CONKY_PALETTE_OVERRIDE:-}" ]]; then
+  if awk -v want="$GTEX62_CONKY_PALETTE_OVERRIDE" '
+       /^palettes\["/ { n = $0; sub(/^palettes\["/, "", n); sub(/"\].*/, "", n); if (n == want) found = 1 }
+       END { exit !found }
+     ' "$SUITE_DIR/theme/clean-palettes.lua" 2>/dev/null; then
+    export GTEX62_PALETTE="$GTEX62_CONKY_PALETTE_OVERRIDE"
+    echo "clean-suite-e palette: $GTEX62_PALETTE (from combo selection)"
+  else
+    echo "Warning: palette '$GTEX62_CONKY_PALETTE_OVERRIDE' not found for clean-suite-e; ignoring the override." >&2
+  fi
+fi
+
 # -- Stop any running instances -------------------------------------------
 PIDS_DIR="$CACHE_ROOT/runtime/pids"
 mkdir -p "$PIDS_DIR"

@@ -98,6 +98,12 @@ the `default` palette unless overridden. Available palettes are defined in
 GTEX62_PALETTE=dark ./scripts/start-conky.sh
 ```
 
+A launcher can also choose the palette by setting `GTEX62_CONKY_PALETTE_OVERRIDE`, the
+variable the other gtex62 suites honor for combined launches. A name from
+`theme/clean-palettes.lua` selects that palette (it takes precedence over
+`GTEX62_PALETTE`); an unknown name is ignored with a warning. The suite has no wallpaper
+step, so `GTEX62_CONKY_WALLPAPER_OVERRIDE` has no effect here.
+
 ---
 
 ## Customization
