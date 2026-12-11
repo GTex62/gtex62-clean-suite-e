@@ -11,6 +11,8 @@ RUNTIME_ROOT="${GTEX62_CONFIG_DIR:-${GTEX62_CONKY_CONFIG_DIR:-$HOME/.config/gtex
 CACHE_ROOT="${GTEX62_CACHE_DIR:-${GTEX62_CONKY_CACHE_DIR:-$HOME/.cache/gtex62-core}}"
 CORE_REPO="${GTEX62_CORE_DIR:-${GTEX62_CONKY_ENGINE_DIR:-$HOME/.config/conky/gtex62-core}}"
 CORE_LAUNCHER="${GTEX62_CORE_LAUNCHER:-${GTEX62_CONKY_LAUNCHER:-$CORE_REPO/bin/gtex62-core-launch}}"
+SHARED_ASSETS_ROOT="${GTEX62_SHARED_ASSETS:-${GTEX62_CONKY_SHARED_ASSETS:-$HOME/.config/conky/gtex62-shared-assets}}"
+WALLPAPER_DIR="${GTEX62_WALLPAPERS_DIR:-${GTEX62_CONKY_WALLPAPERS_DIR:-$SHARED_ASSETS_ROOT/wallpapers}}"
 
 # Export vars that Conky conf preambles and Lua view models need
 export CONKY_SUITE_DIR="$SUITE_DIR"
@@ -20,6 +22,11 @@ export GTEX62_CACHE_DIR="$CACHE_ROOT"
 export GTEX62_CONKY_SUITE_ID="clean-e"
 export GTEX62_CONKY_CONFIG_DIR="$RUNTIME_ROOT"
 export GTEX62_CONKY_CACHE_DIR="$CACHE_ROOT"
+export GTEX62_SHARED_ASSETS="$SHARED_ASSETS_ROOT"
+export GTEX62_SHARED_ASSETS_DIR="$SHARED_ASSETS_ROOT"
+export GTEX62_WALLPAPERS_DIR="$WALLPAPER_DIR"
+export GTEX62_CONKY_SHARED_ASSETS="$SHARED_ASSETS_ROOT"
+export GTEX62_CONKY_WALLPAPERS_DIR="$WALLPAPER_DIR"
 
 # -- Baseline toolchain (jq, python3) --------------------------------------
 missing_tools=()
@@ -40,8 +47,7 @@ fi
 
 # -- Palette handoff from the launcher -------------------------------------
 # Maps GTEX62_CONKY_PALETTE_OVERRIDE onto this suite's own GTEX62_PALETTE. This
-# suite never prompts, and it has no wallpaper step, so
-# GTEX62_CONKY_WALLPAPER_OVERRIDE is ignored.
+# suite never prompts; the wallpaper handoff is handled further down.
 if [[ -n "${GTEX62_CONKY_PALETTE_OVERRIDE:-}" ]]; then
   if awk -v want="$GTEX62_CONKY_PALETTE_OVERRIDE" '
        /^palettes\["/ { n = $0; sub(/^palettes\["/, "", n); sub(/"\].*/, "", n); if (n == want) found = 1 }
@@ -118,6 +124,38 @@ for other_dir in "$CONKY_ROOT"/*/; do
   [[ -d "$other_dir/widgets" ]] || continue
   pkill -f "$other_dir/widgets/" 2>/dev/null || true
 done
+
+# -- Wallpaper handoff from the launcher -----------------------------------
+# Applies GTEX62_CONKY_WALLPAPER_OVERRIDE (a file name in the shared wallpaper
+# directory, or "none") with feh, as the other suites do. This suite never
+# prompts, so with no override the desktop is left as it is.
+apply_wallpaper_override() {
+  local override="${GTEX62_CONKY_WALLPAPER_OVERRIDE:-}"
+  local cache_dir="$CACHE_ROOT/runtime"
+  [[ -n "$override" ]] || return 0
+  mkdir -p "$cache_dir"
+
+  if [[ "$override" == "none" ]]; then
+    echo "none" > "$cache_dir/clean-e-wallpaper"
+    echo "clean-suite-e wallpaper: none (from combo selection)"
+    return 0
+  fi
+
+  if [[ ! -f "$WALLPAPER_DIR/$override" ]]; then
+    echo "Warning: wallpaper '$override' not found in $WALLPAPER_DIR; leaving the wallpaper as it is." >&2
+    return 0
+  fi
+
+  echo "$override" > "$cache_dir/clean-e-wallpaper"
+  echo "clean-suite-e wallpaper: $override (from combo selection)"
+  if command -v feh >/dev/null 2>&1; then
+    feh --no-xinerama --bg-fill "$WALLPAPER_DIR/$override" || echo "feh failed; continuing without changing wallpaper."
+  else
+    echo "feh not found; skipping wallpaper apply."
+  fi
+}
+
+apply_wallpaper_override
 
 # -- Prefer core launcher -------------------------------------------------
 if [[ -x "$CORE_LAUNCHER" ]]; then
